@@ -100,8 +100,9 @@
   function boton(texto) {
     return new Promise(res => {
       const b = $("#btnAccion"); b.textContent = texto;
+      gsap.killTweensOf("#accion");
       gsap.fromTo("#accion", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: .7, ease: "back.out(2)" });
-      b.onclick = () => { b.onclick = null; Sonido.nota(4); gsap.to("#accion", { autoAlpha: 0, y: 10, duration: .3 }); res(); };
+      b.onclick = () => { b.onclick = null; Sonido.nota(4); gsap.killTweensOf("#accion"); gsap.to("#accion", { autoAlpha: 0, y: 10, duration: .3 }); res(); };
     });
   }
   function pista(texto) {
