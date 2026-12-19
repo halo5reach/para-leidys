@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0612">
+  <title>Para ti ✦</title>
+  <meta name="description" content="Una pequeña sorpresa. Sube el volumen 🔊">
+  <meta property="og:title" content="Tengo algo para ti ✦">
+  <meta property="og:description" content="Una pequeña sorpresa. Ábrela con calma y con el volumen arriba 🔊">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <canvas id="mundo"></canvas>
+  <canvas id="fx"></canvas>
+  <div class="vineta" aria-hidden="true"></div>
+  <div class="grano" aria-hidden="true"></div>
+
+  <!-- Texto cinematográfico sobre el mundo -->
+  <div id="capaTexto"><div id="texto"></div></div>
+
+  <!-- Botón de acción (avanzar) -->
+  <div id="accion"><button class="boton" id="btnAccion"></button></div>
+  <div id="pista"></div>
+
+  <!-- Armar la flor: ella elige sus fotos -->
+  <div id="panelFotos" class="panel">
+    <p class="panel-texto" id="textoFlor"></p>
+    <div class="ranuras" id="ranuras"></div>
+    <div class="panel-botones">
+      <button class="boton" id="btnElegir">📷 Elegir fotos</button>
+      <button class="boton secundario" id="btnListo" hidden>Así está perfecta ✦</button>
+    </div>
+    <p class="panel-ayuda" id="ayudaFlor"></p>
+    <p class="panel-error" id="errorFoto" role="alert"></p>
+    <p class="privado">🔒 Tus fotos no se suben a internet: se quedan solo en tu celular.</p>
+    <input type="file" id="inputVarias" accept="image/*,.heic,.heif" multiple hidden>
+    <input type="file" id="inputUna" accept="image/*,.heic,.heif" hidden>
+  </div>
+
+  <!-- Velas -->
+  <div id="panelVelas" class="panel mini">
+    <button class="boton" id="btnMicro">🌬️ Soplar de verdad (usa el micrófono)</button>
+    <p class="panel-ayuda">o toca las velas una por una</p>
+    <div class="medidor"><i id="medidor"></i></div>
+  </div>
+
+  <!-- Final -->
+  <div id="final">
+    <div class="final-cabeza">
+      <div class="feliz" id="feliz"></div>
+      <div class="nombre" id="nombreFinal"></div>
+    </div>
+    <div class="carta" id="carta">
+      <div class="carta-cuerpo" id="cartaCuerpo"></div>
+      <div class="firma" id="firma"></div>
+      <div class="carta-botones">
+        <button class="boton" id="btnVerFlor">Ver mi flor 🌸</button>
+        <button class="boton secundario" id="btnOtraVez">Repetir ↺</button>
+      </div>
+    </div>
+  </div>
+  <button class="boton flotante" id="btnVolver" hidden>← Volver</button>
+
+  <!-- Visor de foto al tocar un pétalo -->
+  <div id="visor"><img alt=""><span>toca para cerrar</span></div>
+
+  <!-- Interfaz -->
+  <div id="puntos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="btnSonido" aria-label="Silenciar">🔊</button>
+
+  <!-- Portada -->
+  <div id="portada">
+    <div class="portada-flor"></div>
+    <div class="portada-para">para</div>
+    <div class="portada-nombre"></div>
+    <button class="boton" id="btnEmpezar">Toca para abrir ✦</button>
+    <p class="aviso" id="avisoNavegador" hidden>
+      Estás dentro de una app (Instagram, Facebook…). Para que tus fotos funcionen bien, ábrelo en <b>Chrome</b> o <b>Safari</b>: toca ⋯ y luego “Abrir en el navegador”.
+    </p>
+    <div class="pista-portada">🔊 sube el volumen · mejor con el celular en vertical</div>
+  </div>
+  <div id="sinWebgl" hidden>Tu navegador no soporta gráficos 3D. Prueba abriendo el enlace en Chrome o Safari ✦</div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="config.js"></script>
+  <script src="js/flores.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/efectos.js"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/mundo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
