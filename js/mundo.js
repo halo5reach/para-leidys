@@ -270,31 +270,46 @@
     float semi(float v){ float n=pow(uA/(uA+uB),uA)*pow(uB/(uA+uB),uB); return .5*pow(v,uA)*pow(1.-v,uB)/n; }
     void main(){
       float v=clamp(vUv.y,.001,.999); float x=vUv.x-.5;
-      float d=semi(v)-abs(x);
+      float hw=semi(v);
+      float d=hw-abs(x);
       if(uMuesca>0.){ d=min(d, length(vec2(x*1.3,(v-1.02)))-uMuesca); }
       float aa=fwidth(d)*1.5+.0005; float a=smoothstep(0.,aa,d);
       if(a<.02) discard;
-      float borde=1.-smoothstep(0.,.07,d);
-      vec3 g=mix(uC1,uC2,smoothstep(0.,.45,v)); g=mix(g,uC3,smoothstep(.45,1.,v));
-      vec3 c;
       bool interior = !gl_FrontFacing;
+      // luz: difusa suave + brillo satinado de pétalo + borde
+      vec3 N=normalize(vN); if(interior) N=-N;
+      vec3 V=normalize(vV); vec3 L=normalize(vec3(.35,.65,.75));
+      float dif=.55+.45*max(dot(N,L),0.);
+      float esp=pow(max(dot(N,normalize(L+V)),0.),28.)*.35;
+      float fr=pow(1.-abs(dot(N,V)),3.);
+      // nervaduras finas a lo largo del pétalo
+      float xn=x/max(hw,.02);
+      float nerv=.5+.5*sin(xn*26.+sin(v*7.)*.6); nerv=pow(nerv,6.)*(1.-v*.6);
+      vec3 g=mix(uC1,uC2,smoothstep(0.,.5,v)); g=mix(g,uC3,smoothstep(.5,1.,v));
+      g*=1.-nerv*.12; g+=uC3*smoothstep(.035,0.,d)*.3;            // filo claro en el borde
+      g=mix(g*.55, g, smoothstep(0.,.25,v));                       // base más oscura (profundidad)
+      vec3 c=g;
       if(interior && uTiene>.5){
-        float v0=.3;
+        float v0=.28;
         vec2 p=vec2(1.-vUv.x, (vUv.y-v0)/(1.-v0));
         float pa=uPAsp/(1.-v0);
         vec2 s = uAsp>pa ? vec2(pa/uAsp,1.) : vec2(1.,uAsp/pa);
-        vec2 t=clamp((p-.5)*s+.5, 0., 1.);
+        vec2 t=clamp((p-.5)*s*.94+.5, 0., 1.);
         vec3 ft=texture2D(uMap,t).rgb;
-        c=mix(g, ft, smoothstep(v0-.04, v0+.14, vUv.y));
-        c=mix(c, g*1.15, borde*.9);
-      } else {
-        c=g*(interior?1.:.82);
-        c*=.93+.07*sin(x*48.);
+        // ventana de la foto: dentro del pétalo, con un filo de luz fino
+        float dv=d-.028; float base=smoothstep(v0-.02, v0+.16, vUv.y);
+        float ventana=smoothstep(0.,.02,dv)*base;
+        float filo=(smoothstep(-.012,0.,dv)-smoothstep(0.,.012,dv))*base;
+        ft=mix(ft, ft*.75+g*.25, smoothstep(.35,0.,dv)*.6);         // viñeta suave hacia el borde
+        ft*=1.-nerv*.05;
+        c=mix(g, ft, ventana);
+        c+=uC3*filo*.9 + vec3(1.)*filo*.35;
+        dif=mix(dif, .82+.18*dif, ventana);                          // la foto se ve clara y fiel
       }
-      float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.5);
-      c+=uC3*(fr*.35+borde*.25) + uBrillo*.18;
+      c=c*dif + vec3(1.)*esp + uC3*fr*.3 + uBrillo*.18;
       if(uFant>0.){
         float pul=.5+.5*sin(uT*2.6);
+        float borde=1.-smoothstep(0.,.07,d);
         vec3 gc=uC3*(borde*1.6+.12+.1*pul);
         c=mix(c,gc,uFant); a*=mix(1.,borde*.95+.16+.12*pul,uFant);
       }
@@ -331,7 +346,7 @@
       this.forma = forma;
       const esTulipan = tipo === "tulipan";
       // inclinación de los pétalos: armando / abierta (el tulipán es una copa, no se abre plano)
-      this.abre = esTulipan ? { armar: .78, abierta: .98, capa: .16 } : { armar: 1.05, abierta: 1.28, capa: 0 };
+      this.abre = esTulipan ? { armar: .72, abierta: .9, capa: .18 } : { armar: 1.05, abierta: 1.28, capa: 0 };
       const g = this.grupo = new T.Group(); scene.add(g);
       const cabeza = this.cabeza = new T.Group(); g.add(cabeza);
       cabeza.rotation.x = Math.PI / 2 - .32;
