@@ -258,8 +258,9 @@
     punta: { A: .7, B: .78, n: 0, W: 2.2, L: 3.6 },
     muesca: { A: .6, B: .42, n: .13, W: 2.5, L: 3.3 },
     copa: { A: .38, B: .42, n: 0, W: 2.4, L: 3.5 },
+    tulipan: { A: .52, B: .62, n: 0, W: 2.6, L: 3.8 },
   };
-  const FORMA_DE = { rosa: "redondo", peonia: "redondo", clavel: "redondo", hortensia: "redondo", orquidea: "redondo", tulipan: "copa",
+  const FORMA_DE = { rosa: "redondo", peonia: "redondo", clavel: "redondo", hortensia: "redondo", orquidea: "redondo", tulipan: "tulipan",
     girasol: "punta", margarita: "punta", gerbera: "punta", lirio: "punta", lavanda: "punta", cerezo: "muesca" };
 
   const VERT_PETALO = `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
@@ -328,23 +329,29 @@
       const tipo = opts.tipoFlor, n = opts.nPetalos;
       const forma = FORMAS[FORMA_DE[tipo] || "redondo"];
       this.forma = forma;
+      const esTulipan = tipo === "tulipan";
+      // inclinación de los pétalos: armando / abierta (el tulipán es una copa, no se abre plano)
+      this.abre = esTulipan ? { armar: .78, abierta: .98, capa: .16 } : { armar: 1.05, abierta: 1.28, capa: 0 };
       const g = this.grupo = new T.Group(); scene.add(g);
       const cabeza = this.cabeza = new T.Group(); g.add(cabeza);
       cabeza.rotation.x = Math.PI / 2 - .32;
       const giro = this.giro = new T.Group(); cabeza.add(giro);
 
       // Anillo exterior: pétalos con foto
-      const geo = geometriaPetalo(forma.W, forma.L, .9, .35);
+      const geo = esTulipan ? geometriaPetalo(forma.W, forma.L, .55, .9) : geometriaPetalo(forma.W, forma.L, .9, .35);
       for (let i = 0; i < n; i++) {
         const sost = new T.Group(); sost.rotation.y = i / n * Math.PI * 2; giro.add(sost);
-        const piv = new T.Group(); piv.position.y = .05; piv.rotation.x = 1.05; sost.add(piv);
+        const piv = new T.Group(); piv.position.y = .05; sost.add(piv);
+        // tulipán: 3 pétalos por fuera y 3 por dentro, un poco más cerrados
+        piv.userData.ajuste = (i % 2) ? -this.abre.capa : 0;
+        piv.rotation.x = this.abre.armar + piv.userData.ajuste;
         const m = new T.Mesh(geo, materialPetalo(forma, tonos.base, tonos.medio, tonos.punta, true));
         m.position.z = .15; m.userData.i = i; m.renderOrder = 2;
         piv.add(m); this.petalosFoto.push(m);
         m.userData.piv = piv;
       }
       // Anillos interiores de color
-      const capas = [[n, .5, .95, .32, Math.PI / n], [Math.max(5, n - 1), .36, .7, .2, 0]];
+      const capas = esTulipan ? [] : [[n, .5, .95, .32, Math.PI / n], [Math.max(5, n - 1), .36, .7, .2, 0]];
       capas.forEach(([k, esc, abre, cierra, off], ci) => {
         const f2 = Object.assign({}, forma, { W: forma.W * esc, L: forma.L * esc });
         const geo2 = geometriaPetalo(f2.W, f2.L, .6, .6);
@@ -375,6 +382,19 @@
           const p = new T.Group(); p.rotation.x = .12 + i * .02; s.add(p);
           const m = new T.Mesh(geo3, materialPetalo(forma, tonos.oscuro, tonos.base, tonos.medio, false)); m.position.z = .05; p.add(m);
         }
+      } else if (esTulipan) {
+        // pistilo verde crema con estigma de 3 lóbulos + 6 estambres de anteras oscuras
+        const matV = new T.MeshStandardMaterial({ color: 0xd9e6a6, roughness: .6 });
+        const pistilo = new T.Mesh(new T.CylinderGeometry(.13, .18, 1.1, 14), matV); pistilo.position.y = .55; centro.add(pistilo);
+        for (let k = 0; k < 3; k++) { const l = new T.Mesh(new T.SphereGeometry(.12, 10, 8), matV); const a = k / 3 * Math.PI * 2; l.position.set(Math.cos(a) * .1, 1.13, Math.sin(a) * .1); l.scale.set(1, .7, 1.4); l.rotation.y = -a; centro.add(l); }
+        const matF = new T.MeshStandardMaterial({ color: 0xcfd9a0 }), matA = new T.MeshStandardMaterial({ color: 0x2a1630, roughness: .5 });
+        for (let k = 0; k < 6; k++) {
+          const a = (k + .5) / 6 * Math.PI * 2;
+          const fil = new T.Mesh(new T.CylinderGeometry(.025, .04, .7, 6), matF);
+          fil.position.set(Math.cos(a) * .32, .35, Math.sin(a) * .32); fil.rotation.set(Math.sin(a) * .25, 0, -Math.cos(a) * .25); centro.add(fil);
+          const ant = new T.Mesh(new T.CapsuleGeometry(.06, .32, 4, 8), matA);
+          ant.position.set(Math.cos(a) * .42, .78, Math.sin(a) * .42); centro.add(ant);
+        }
       } else {
         const matE = new T.MeshStandardMaterial({ color: 0xf3e6a0, emissive: 0x554400 });
         const matP = new T.MeshStandardMaterial({ color: 0xffc94a, emissive: 0x996600 });
@@ -395,7 +415,9 @@
       const curva = new T.CatmullRomCurve3([new T.Vector3(0, 0, -.2), new T.Vector3(0, -1.2, -1.4), new T.Vector3(.4, -5, -1.8), new T.Vector3(-.2, -10, -1.2), new T.Vector3(.1, -18, -.6)]);
       const verde = new T.MeshStandardMaterial({ color: 0x3f8f55, roughness: .6 });
       g.add(new T.Mesh(new T.TubeGeometry(curva, 60, .13, 10, false), verde));
-      const hoja = new T.Shape(); hoja.moveTo(0, 0); hoja.bezierCurveTo(.9, .5, 2.6, .9, 3.6, 0); hoja.bezierCurveTo(2.6, -.6, 1, -.6, 0, 0);
+      const hoja = new T.Shape(); hoja.moveTo(0, 0);
+      if (esTulipan) { hoja.bezierCurveTo(1.2, .75, 4, .8, 5.6, .15); hoja.bezierCurveTo(3.8, -.25, 1.2, -.6, 0, 0); } // hoja larga de tulipán
+      else { hoja.bezierCurveTo(.9, .5, 2.6, .9, 3.6, 0); hoja.bezierCurveTo(2.6, -.6, 1, -.6, 0, 0); }
       const geoH = new T.ShapeGeometry(hoja, 16);
       const matH = new T.MeshStandardMaterial({ color: 0x56a86a, side: T.DoubleSide, roughness: .7 });
       [[-5, 1, .4], [-7.5, -1, -.3]].forEach(([y, lado, rz]) => {
@@ -447,7 +469,8 @@
             u.uMap.value = tex; u.uTiene.value = 1; u.uAsp.value = asp;
             gsap.to(u.uFant, { value: 0, duration: .6 });
             gsap.fromTo(u.uBrillo, { value: 1.4 }, { value: 0, duration: 1.2 });
-            gsap.fromTo(m.userData.piv.rotation, { x: .7 }, { x: 1.05, duration: 1.2, ease: "elastic.out(1,.4)" });
+            const fin = (this.abierta ? this.abre.abierta : this.abre.armar) + m.userData.piv.userData.ajuste;
+            gsap.fromTo(m.userData.piv.rotation, { x: fin - .35 }, { x: fin, duration: 1.2, ease: "elastic.out(1,.4)" });
             res(this.posPantalla(m));
           },
         });
@@ -461,7 +484,7 @@
     florecer() {
       this.abierta = true;
       const tl = gsap.timeline();
-      this.petalosFoto.forEach((m, i) => tl.to(m.userData.piv.rotation, { x: 1.28, duration: 2.2, ease: "elastic.out(1,.5)" }, i * .06));
+      this.petalosFoto.forEach((m, i) => tl.to(m.userData.piv.rotation, { x: this.abre.abierta + m.userData.piv.userData.ajuste, duration: 2.2, ease: "elastic.out(1,.5)" }, i * .06));
       this.anillos.forEach((an, ai) => an.forEach((p, i) => tl.to(p.piv.rotation, { x: p.abre, duration: 2.4, ease: "elastic.out(1,.45)" }, .3 + ai * .35 + i * .04)));
       tl.fromTo(this, { vel: .25 }, { vel: 0, duration: 3, ease: "power2.out" }, 0);
       tl.to(this.luz, { intensity: 22, duration: .4, yoyo: true, repeat: 1 }, .2);

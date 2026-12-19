@@ -19,7 +19,7 @@ window.CUMPLE = {
   de: "",                        // tu nombre para la firma (o déjalo vacío)
 
   colorFavorito: "morado",
-  florFavorita: "rosa",
+  florFavorita: "tulipan",
 
   petalosConFoto: 6,             // cuántas fotos se le piden (entre 3 y 8)
   velas: 5,
